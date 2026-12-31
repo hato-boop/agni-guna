@@ -1,7 +1,8 @@
 "use strict";
 /* AGNI / GUNA app */
 const LS_KEY="agniGuna.v1";
-const APP_VERSION="v1.0", CACHE_NAME="agni-guna-v1";
+const APP_VERSION="v2.0", CACHE_NAME="agni-guna-v2";
+const DRAVYA=(typeof window!=="undefined"&&window.DRAVYA_DATA)||[];
 const DOSHA={
  V:{name:"ヴァータ",en:"Vata",color:"var(--v)",fill:"fill-v",trait:"風・空／冷・乾・軽"},
  P:{name:"ピッタ",en:"Pitta",color:"var(--p)",fill:"fill-p",trait:"火・水／熱・油・軽"},
@@ -19,13 +20,16 @@ const DEFAULTS={
  prakriti:{V:33,P:33,K:34},
  logs:[],
  env:{season:"winter",temp:"cold",hum:"dry",wind:"weak"},
- proto:"dinacharya"
+ proto:"dinacharya",
+ seasonShift:0,
+ prakritiType:""
 };
 let state=load();
 let previewBlock=null; /* index into TIME_BLOCKS or null */
 let filters={q:"",cat:"すべて",virya:"すべて",rasa:"すべて",matchOnly:false};
 let logRange=7;
 let answers=new Array(PRAKRITI_QUESTIONS.length).fill(null);
+let morningSel={tongue:null,stool:null,wake:null};
 
 function load(){
  try{
@@ -56,6 +60,8 @@ function sanitize(s){
    if(["weak","strong"].includes(s.env.wind)) d.env.wind=s.env.wind;
  }
  if(PROTOCOLS.some(p=>p.id===s.proto)) d.proto=s.proto;
+ if([-1,0,1].includes(Number(s.seasonShift))) d.seasonShift=Number(s.seasonShift);
+ if(typeof s.prakritiType==="string") d.prakritiType=s.prakritiType.slice(0,60);
  return d;
 }
 function validLog(l){
@@ -95,9 +101,40 @@ function neutralizing(sl){
  if(sl.weight<=-2)out.push("重・安定（落ち着ける）"); else if(sl.weight>=2)out.push("軽・動（軽く動く）");
  return out;
 }
+function shiftedHour(h){return ((h+state.seasonShift)%24+24)%24;}
+function blockRange(b){return [shiftedHour(b.start),shiftedHour(b.end)];}
 function currentBlockIndex(date){
- const h=date.getHours();
+ const h=((date.getHours()-state.seasonShift)%24+24)%24;
  return TIME_BLOCKS.findIndex(b=> b.start<b.end ? (h>=b.start&&h<b.end) : (h>=b.start||h<b.end));
+}
+function fmtHour(h){return String(((h%24)+24)%24).padStart(2,"0")+":00";}
+function deadlineInfo(){
+ const repair=22+state.seasonShift;
+ const mk=(label,mins)=>{
+  const t=((mins%1440)+1440)%1440;
+  const now=new Date(); const cur=now.getHours()*60+now.getMinutes();
+  let diff=t-cur;
+  const time=String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");
+  let status;
+  if(diff>0) status="あと "+Math.floor(diff/60)+":"+String(diff%60).padStart(2,"0");
+  else if(diff===0) status="ちょうど今";
+  else status="経過 "+Math.floor(-diff/60)+":"+String(-diff%60).padStart(2,"0");
+  return {label,time,status,passed:diff<0};
+ };
+ return [mk("カフェイン締切",(repair-8)*60),mk("夕食目安",repair*60-150),mk("修復帯入り",repair*60)];
+}
+function renderDeadlines(){
+ const el=$("deadlineBadges"); if(!el)return;
+ el.innerHTML=deadlineInfo().map(d=>
+  `<span class="deadline-badge mono${d.passed?" passed":""}">${esc(d.label)} <b>${d.time}</b>（${esc(d.status)}）</span>`).join("");
+ const sc=$("seasonShiftChips");
+ if(sc){
+  const opts=[[-1,"夏 (-1h)"],[0,"標準 (0h)"],[1,"冬 (+1h)"]];
+  sc.innerHTML=opts.map(o=>`<button class="chip ${state.seasonShift===o[0]?"active":""}" data-shift="${o[0]}" aria-pressed="${state.seasonShift===o[0]}">${o[1]}</button>`).join("");
+  sc.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+   state.seasonShift=Number(b.dataset.shift); save(); renderDial(); renderRx();
+  }));
+ }
 }
 function fmtTime(d){
  return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
@@ -120,24 +157,26 @@ function renderDial(){
  const now=new Date();
  const cur=currentBlockIndex(now);
  const shown=previewBlock===null?cur:previewBlock;
- const cx=160,cy=160,r0=86,r1=132;
- let parts=[`<svg viewBox="0 0 320 320" role="img" aria-label="24時間サーカディアンダイヤル">`];
+ const cx=170,cy=170,r0=84,r1=126;
+ let parts=[`<svg viewBox="0 0 340 340" role="img" aria-label="24時間サーカディアンダイヤル">`];
  TIME_BLOCKS.forEach((b,i)=>{
-  const a0=b.start*15,a1=a0+60;
+  const a0=shiftedHour(b.start)*15,a1=a0+60; const [bs,be]=blockRange(b);
   const active=i===shown;
   const dash=b.dosha==="V"?' stroke-dasharray="7 4"':(b.dosha==="K"?' stroke-dasharray="2 4"':"");
-  parts.push(`<path class="seg" data-block="${i}" d="${arcPath(cx,cy,r0,r1,a0+1.5,a1-1.5)}" fill="${DOSHA[b.dosha].color}" fill-opacity="${active?0.95:0.38}" stroke="var(--card)" stroke-width="2"><title>${b.name} ${b.start}:00–${b.end}:00</title></path>`);
+  parts.push(`<path class="seg" data-block="${i}" d="${arcPath(cx,cy,r0,r1,a0+1.5,a1-1.5)}" fill="${DOSHA[b.dosha].color}" fill-opacity="${active?0.95:0.38}" stroke="var(--card)" stroke-width="2"><title>${b.name} ${fmtHour(bs)}–${fmtHour(be)}</title></path>`);
   const mid=a0+30,[lx,ly]=polar(cx,cy,(r0+r1)/2,mid);
   parts.push(`<text class="seg-label mono" x="${lx.toFixed(1)}" y="${(ly-2).toFixed(1)}" text-anchor="middle" fill="${active?"#fff":"var(--text)"}" style="fill:${active?"#fff":"var(--text)"}">${b.dosha}</text>`);
-  parts.push(`<text class="seg-time mono" x="${lx.toFixed(1)}" y="${(ly+13).toFixed(1)}" text-anchor="middle" style="fill:${active?"#fff":"var(--sub)"}">${String(b.start).padStart(2,"0")}–${String(b.end).padStart(2,"0")}</text>`);
+  parts.push(`<text class="seg-time mono" x="${lx.toFixed(1)}" y="${(ly+13).toFixed(1)}" text-anchor="middle" style="fill:${active?"#fff":"var(--sub)"}">${String(bs).padStart(2,"0")}–${String(be).padStart(2,"0")}</text>`);
   void dash;
  });
  /* hour ticks */
  for(let h=0;h<24;h+=2){
   const [x1,y1]=polar(cx,cy,r1+5,h*15),[x2,y2]=polar(cx,cy,r1+11,h*15);
   parts.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--sub)" stroke-width="1.5"/>`);
-  const [tx,ty]=polar(cx,cy,r1+22,h*15);
-  parts.push(`<text class="seg-time mono" x="${tx.toFixed(1)}" y="${(ty+3).toFixed(1)}" text-anchor="middle">${h}</text>`);
+  if(h%6===0){
+   const [tx,ty]=polar(cx,cy,r1+24,h*15);
+   parts.push(`<text class="seg-time mono" x="${tx.toFixed(1)}" y="${(ty+4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700">${String(h).padStart(2,"0")}</text>`);
+  }
  }
  /* needle */
  const ang=(now.getHours()+now.getMinutes()/60)*15;
@@ -154,12 +193,58 @@ function renderDial(){
    renderDial();
   });
  });
- const b=TIME_BLOCKS[shown];
+ const b=TIME_BLOCKS[shown]; const [bs2,be2]=blockRange(b);
  $("blockInfo").innerHTML=
-  `<div style="font-weight:800;font-size:16px"><span class="mono">${b.dosha}</span> ${esc(b.name)}（${esc(b.label)}） <span class="mono">${String(b.start).padStart(2,"0")}:00–${String(b.end).padStart(2,"0")}:00</span></div>
+  `<div style="font-weight:800;font-size:16px"><span class="mono">${b.dosha}</span> ${esc(b.name)}（${esc(b.label)}） <span class="mono">${fmtHour(bs2)}–${fmtHour(be2)}</span></div>
    <p class="note" style="margin:6px 0 2px">${esc(b.note)}</p>
    <p style="margin:2px 0">${esc(b.advice)}</p>`;
  $("backToNow").hidden=previewBlock===null;
+ renderDeadlines();
+}
+/* ---- presets & morning check ---- */
+function applyPresetState(sliders,agni,msg){
+ state.sliders={temp:sliders.temp,moist:sliders.moist,weight:sliders.weight};
+ if(agni)state.agni=agni;
+ save(); renderSliders(); renderScores(); renderAgni(); renderRx(); renderBalance(); renderDravya();
+ if(msg)toast(msg);
+}
+function renderPresets(){
+ const el=$("presetChips"); if(!el)return;
+ el.innerHTML=SCENE_PRESETS.map(pr=>`<button class="chip" data-preset="${pr.id}">${esc(pr.name)}</button>`).join("");
+ el.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+  const pr=SCENE_PRESETS.find(x=>x.id===b.dataset.preset);
+  if(pr)applyPresetState(pr.sliders,pr.agni,"プリセット「"+pr.name+"」を反映しました");
+ }));
+}
+function renderMorning(){
+ const el=$("morningCheck"); if(!el)return;
+ el.innerHTML=MORNING_CHECK.map(g=>`
+  <div class="q"><p>${esc(g.label)}</p>
+   <div class="opts opts-3">
+    ${g.options.map((o,oi)=>`<button data-g="${g.id}" data-o="${oi}" class="${morningSel[g.id]===oi?"active":""}" aria-pressed="${morningSel[g.id]===oi}">${esc(o.t)}</button>`).join("")}
+   </div>
+  </div>`).join("");
+ el.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+  morningSel[b.dataset.g]=Number(b.dataset.o); renderMorning();
+ }));
+}
+function applyMorning(){
+ const sum={temp:0,moist:0,weight:0}; const votes={};
+ let picked=0;
+ for(const g of MORNING_CHECK){
+  const oi=morningSel[g.id]; if(oi===null)continue;
+  picked++;
+  const o=g.options[oi];
+  for(const a of AXES)sum[a.id]+=o.sliders[a.id];
+  if(o.agni)votes[o.agni]=(votes[o.agni]||0)+1;
+ }
+ if(!picked){toast("3項目のどれかを選択してください");return;}
+ for(const a of AXES)sum[a.id]=Math.max(-5,Math.min(5,sum[a.id]));
+ let agni="Sama",best=0;
+ for(const id of ["Manda","Tikshna","Vishama"]){
+  if((votes[id]||0)>best){best=votes[id];agni=id;}
+ }
+ applyPresetState(sum,agni,"朝イチチェックをスライダーに反映しました");
 }
 /* ---- sliders & scores ---- */
 function renderSliders(){
@@ -305,6 +390,7 @@ function renderBalance(){
    return `<tr><td><b style="color:${DOSHA[k].color}">${k}</b> ${DOSHA[k].name}</td><td>${base[k]}%</td><td>${cur[k]}%</td><td><b>${diff>0?"+"+diff:diff}%</b></td></tr>`;
   }).join("")}
  </table>`;
+ renderPrakritiType();
 }
 function renderQuestions(){
  $("questions").innerHTML=PRAKRITI_QUESTIONS.map((q,qi)=>`
@@ -322,6 +408,21 @@ function renderQuestions(){
  const done=answers.filter(a=>a!==null).length;
  $("qProgress").textContent=`回答済み ${done} / ${PRAKRITI_QUESTIONS.length} 問`+(done<PRAKRITI_QUESTIONS.length?"（未回答は均等として計算します）":"");
 }
+function prakritiTypeName(counts){
+ const order=["V","P","K"].map(k=>[k,counts[k]]).sort((a,b)=>b[1]-a[1]);
+ const max=order[0][1],min=order[2][1];
+ if(max-min<=1)return "トライドーシャ型（均衡）";
+ if(order[0][1]-order[1][1]<=1)
+  return "デュアル型（"+DOSHA[order[0][0]].en+"-"+DOSHA[order[1][0]].en+"型）";
+ return "単一優勢型（"+DOSHA[order[0][0]].en+"優勢型）";
+}
+function renderPrakritiType(){
+ const el=$("prakritiType"); if(!el)return;
+ const counts={V:state.prakriti.V/10,P:state.prakriti.P/10,K:state.prakriti.K/10};
+ const name=state.prakritiType||prakritiTypeName(counts);
+ el.innerHTML="複合体質判定：<b>"+esc(name)+"</b>"+
+  '<span class="note">（基準値 V'+state.prakriti.V+" / P"+state.prakriti.P+" / K"+state.prakriti.K+"。一般的な目安です）</span>";
+}
 function savePrakriti(){
  const counts={V:0,P:0,K:0};
  answers.forEach((a,qi)=>{
@@ -331,8 +432,9 @@ function savePrakriti(){
  const total=PRAKRITI_QUESTIONS.length;
  let V=Math.round(counts.V/total*100),P=Math.round(counts.P/total*100),K=100-V-P;
  state.prakriti={V,P,K};
+ state.prakritiType=prakritiTypeName(counts);
  save(); renderBalance();
- toast(`基準点を保存しました（V${V} / P${P} / K${K}）`);
+ toast(`基準点を保存しました（V${V} / P${P} / K${K}・${state.prakritiType}）`);
 }
 /* ---- DRAVYA ---- */
 function chipRow(el,values,current,onPick){
@@ -417,7 +519,30 @@ function renderRitu(){
   proto.steps.map(s=>`<div class="proto-step"><span class="when mono">${esc(s[0])}</span><span><b>${esc(s[1])}</b>${esc(s[2])}</span></div>`).join("");
 }
 /* ---- LOG ---- */
+function renderWeekly(){
+ const el=$("weeklySummary"); if(!el)return;
+ const since=Date.now()-7*24*60*60*1000;
+ const week=state.logs.filter(l=>l.ts>=since);
+ if(!week.length){
+  el.innerHTML='<p class="note">直近7日間の記録はまだありません。NOWタブから保存すると、ここに平均と最頻アグニが表示されます。</p>';
+  return;
+ }
+ const avg=id=>week.reduce((a,l)=>a+Number(l.sliders[id]),0)/week.length;
+ const fmt=v=>(v>0?"+":"")+v.toFixed(1);
+ const freq={}; week.forEach(l=>{freq[l.agni]=(freq[l.agni]||0)+1;});
+ const topAgni=Object.keys(freq).sort((a,b)=>freq[b]-freq[a])[0];
+ const agniLabel=(AGNI_STATES.find(a=>a.id===topAgni)||{}).label||"";
+ el.innerHTML=
+  '<div class="weekly-grid mono">'+
+  '<div><span class="note">冷熱</span><b>'+fmt(avg("temp"))+'</b></div>'+
+  '<div><span class="note">乾油</span><b>'+fmt(avg("moist"))+'</b></div>'+
+  '<div><span class="note">軽重</span><b>'+fmt(avg("weight"))+'</b></div>'+
+  '</div>'+
+  '<p style="margin:8px 0 0">最頻アグニ：<b>'+esc(topAgni)+'（'+esc(agniLabel)+'）</b>'+
+  '<span class="note">　直近7日間 '+week.length+' 件の記録から</span></p>';
+}
 function renderLog(){
+ renderWeekly();
  const logs=[...state.logs].sort((a,b)=>a.ts-b.ts);
  const shown=logs.slice(-logRange);
  /* sparkline */
@@ -473,9 +598,9 @@ function renderLog(){
 }
 /* ---- data management ---- */
 function exportJSON(){
- const payload={app:"AGNI/GUNA",version:1,exportedAt:new Date().toISOString(),
+ const payload={app:"AGNI/GUNA",version:2,exportedAt:new Date().toISOString(),
   prakriti:state.prakriti,logs:state.logs,
-  settings:{theme:state.theme,sliders:state.sliders,agni:state.agni,env:state.env,proto:state.proto}};
+  settings:{theme:state.theme,sliders:state.sliders,agni:state.agni,env:state.env,proto:state.proto,seasonShift:state.seasonShift,prakritiType:state.prakritiType}};
  const d=new Date();
  const name=`agni-guna-backup-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
@@ -497,6 +622,8 @@ function importJSON(file){
     agni:data.settings&&data.settings.agni,
     env:data.settings&&data.settings.env,
     proto:data.settings&&data.settings.proto,
+    seasonShift:data.settings&&data.settings.seasonShift,
+    prakritiType:data.settings&&data.settings.prakritiType,
     prakriti:data.prakriti,
     logs:data.logs
    };
@@ -552,7 +679,7 @@ function tickClock(){
  $("clock").textContent=fmtTime(new Date());
 }
 function renderAll(){
- renderDial(); renderSliders(); renderScores(); renderAgni(); renderRx();
+ renderDial(); renderPresets(); renderMorning(); renderSliders(); renderScores(); renderAgni(); renderRx();
  renderBalance(); renderQuestions(); renderDravya(); renderRitu(); renderLog();
 }
 /* ---- init ---- */
@@ -560,7 +687,7 @@ function init(){
  applyTheme();
  renderAll();
  tickClock();
- setInterval(()=>{tickClock(); if(previewBlock===null)renderDial();},30000);
+ setInterval(()=>{tickClock(); renderDeadlines(); if(previewBlock===null)renderDial();},60000);
  document.querySelectorAll("#tabbar button").forEach(b=>{
   b.addEventListener("click",()=>switchTab(b.dataset.tab));
  });
@@ -576,6 +703,20 @@ function init(){
   toast("LOGに保存しました");
  });
  $("savePrakritiBtn").addEventListener("click",savePrakriti);
+ $("applyMorningBtn").addEventListener("click",applyMorning);
+ $("cacheClearBtn").addEventListener("click",async()=>{
+  try{
+   if("caches" in window){
+    const keys=await caches.keys();
+    await Promise.all(keys.map(k=>caches.delete(k)));
+   }
+   if("serviceWorker" in navigator){
+    const regs=await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.map(r=>r.unregister()));
+   }
+  }catch(e){}
+  location.reload();
+ });
  $("searchInput").addEventListener("input",e=>{filters.q=e.target.value;renderDravya();});
  $("matchOnly").addEventListener("change",e=>{filters.matchOnly=e.target.checked;renderDravya();});
  document.querySelectorAll("#rangeChips .chip").forEach(ch=>{
@@ -596,6 +737,7 @@ function init(){
   if(!confirm("すべてのデータ（ログ・基準点・設定）を初期化します。よろしいですか？"))return;
   state=structuredClone(DEFAULTS);
   answers=new Array(PRAKRITI_QUESTIONS.length).fill(null);
+  morningSel={tongue:null,stool:null,wake:null};
   previewBlock=null;
   save(); applyTheme(); renderAll();
   $("dataMsg").textContent="初期化しました。";

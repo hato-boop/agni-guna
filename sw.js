@@ -1,5 +1,5 @@
 "use strict";
-const CACHE_NAME = "agni-guna-v1";
+const CACHE_NAME = "agni-guna-v2";
 const CORE = ["./", "./index.html", "./style.css", "./app.js", "./data.js", "./manifest.json"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

@@ -14,48 +14,288 @@ const AGNI_STATES=[
  {id:"Tikshna",name:"Tikshna",label:"過剰・火",note:"胃の熱、強い空腹感がある状態"},
  {id:"Manda",name:"Manda",label:"低下・水",note:"胃もたれ、食後の眠気がある状態"}
 ];
-/* doshaEffect: -1 鎮静 / 0 中立 / +1 増加 */
-const DRAVYA=[
- {id:"ghee",name:"ギー",category:"食材・料理",rasas:["甘"],virya:"平性",doshaEffect:{v:-1,p:-1,k:1},agniNote:"消化の火を荒立てずに油分を補うとされる",usage:"温かい食事に小さじ1ほど。量は体調に合わせて少量から。"},
- {id:"cumin",name:"クミン",category:"スパイス",rasas:["辛","苦"],virya:"温性",doshaEffect:{v:-1,p:0,k:-1},agniNote:"ガスの張りを和らげ、消化を後押しするとされる",usage:"白湯に炒った種を入れるクミンティーや、野菜炒めに。"},
- {id:"coriander",name:"コリアンダー",category:"スパイス",rasas:["苦","渋","甘"],virya:"冷性",doshaEffect:{v:0,p:-1,k:0},agniNote:"熱を冷ましつつ消化を助けるとされる",usage:"種を白湯で煮出すコリアンダーウォーターに。"},
- {id:"fennel",name:"フェンネル",category:"スパイス",rasas:["甘","辛"],virya:"冷性",doshaEffect:{v:-1,p:-1,k:0},agniNote:"食後の重さや口の不快感を整えるとされる",usage:"食後に種を数粒噛む、またはフェンネルティーに。"},
- {id:"ginger",name:"ジンジャー（生姜）",category:"スパイス",rasas:["辛","甘"],virya:"温性",doshaEffect:{v:-1,p:1,k:-1},agniNote:"消化の火を点火する代表格とされる",usage:"すりおろして汁物やお茶に。熱感が強い日は控えめに。"},
- {id:"turmeric",name:"ターメリック",category:"スパイス",rasas:["苦","辛","渋"],virya:"温性",doshaEffect:{v:0,p:0,k:-1},agniNote:"重さ・停滞感を軽くする方向に働くとされる",usage:"カレーや温めたミルク（ゴールデンミルク）に少量。"},
- {id:"cardamom",name:"カルダモン",category:"スパイス",rasas:["辛","甘"],virya:"温性",doshaEffect:{v:-1,p:0,k:-1},agniNote:"重い食事のあとの口と胃を軽くするとされる",usage:"チャイやコーヒーに1粒。香りで気分転換にも。"},
- {id:"blackpepper",name:"黒胡椒",category:"スパイス",rasas:["辛"],virya:"温性",doshaEffect:{v:0,p:1,k:-1},agniNote:"停滞した消化に刺激を与えるとされる",usage:"汁物や卵料理にひと振り。熱感が強い日は避ける。"},
- {id:"cinnamon",name:"シナモン",category:"スパイス",rasas:["甘","辛","渋"],virya:"温性",doshaEffect:{v:-1,p:1,k:-1},agniNote:"冷えと重さを温めて巡らせる方向とされる",usage:"温かい飲み物や焼き芋に。甘い香りで満足感も。"},
- {id:"triphala",name:"トリファラ",category:"ハーブ",rasas:["渋","酸","甘","苦","辛"],virya:"平性",doshaEffect:{v:-1,p:-1,k:-1},agniNote:"3ドーシャ全体を整える古典的な複合ハーブとされる",usage:"就寝前に白湯に溶かすのが古典的な使い方。"},
- {id:"sayu",name:"白湯",category:"飲み物",rasas:["甘"],virya:"温性",doshaEffect:{v:-1,p:0,k:-1},agniNote:"消化管を温め、朝の巡りを助けるとされる",usage:"起床後と食間に少しずつ。がぶ飲みはしない。"},
- {id:"shogayu",name:"生姜湯",category:"飲み物",rasas:["辛","甘"],virya:"温性",doshaEffect:{v:-1,p:1,k:-1},agniNote:"冷えた胃を温め、食欲のスイッチを入れるとされる",usage:"食事の15分前や冷えた夕方に。"},
- {id:"hojicha",name:"ほうじ茶",category:"飲み物",rasas:["渋","苦"],virya:"平性",doshaEffect:{v:0,p:-1,k:-1},agniNote:"香ばしさで食後を締め、カフェインは比較的穏やか",usage:"食後や午後の切り替えに。夜は薄めに。"},
- {id:"tochucha",name:"杜仲茶",category:"飲み物",rasas:["渋","甘"],virya:"平性",doshaEffect:{v:-1,p:0,k:0},agniNote:"ノンカフェインで夕方以降の水分補給向き",usage:"カフェインのカットオフ後の飲み物として。"},
- {id:"rooibos",name:"ルイボスティー",category:"飲み物",rasas:["甘","渋"],virya:"平性",doshaEffect:{v:-1,p:-1,k:0},agniNote:"ノンカフェインで熱感を荒立てにくいとされる",usage:"夜の水分補給や、ほてりが気になる日に。"},
- {id:"kuromamecha",name:"黒豆茶",category:"飲み物",rasas:["甘","渋"],virya:"平性",doshaEffect:{v:0,p:-1,k:-1},agniNote:"香ばしく、むくみ感のある日の水分補給向きとされる",usage:"食事と一緒に温かく。"},
- {id:"khichdi",name:"キチャリ（豆と米の粥）",category:"食材・料理",rasas:["甘","塩"],virya:"平性",doshaEffect:{v:-1,p:-1,k:-1},agniNote:"消化に軽く、回復食の中心とされる",usage:"ムング豆と米を柔らかく炊き、ギーとクミンで。"},
- {id:"mushiyasai",name:"蒸し野菜",category:"食材・料理",rasas:["甘","苦"],virya:"平性",doshaEffect:{v:-1,p:-1,k:-1},agniNote:"生野菜より消化負担が軽いとされる",usage:"温かいうちに塩と良質な油を少量。"},
- {id:"yakiimo",name:"焼き芋",category:"食材・料理",rasas:["甘"],virya:"温性",doshaEffect:{v:-1,p:0,k:1},agniNote:"甘みと温かさで空腹の波を落ち着けるとされる",usage:"間食に半分ほど。オリーブオイルと塩も合う。"},
- {id:"daikonoroshi",name:"大根おろし",category:"食材・料理",rasas:["辛","甘"],virya:"冷性",doshaEffect:{v:0,p:-1,k:-1},agniNote:"脂っこい食事の消化を助けるとされる",usage:"焼き魚や揚げ物のお供に。冷えが強い日は少量に。"},
- {id:"misoshiru",name:"味噌汁",category:"食材・料理",rasas:["塩","甘"],virya:"温性",doshaEffect:{v:-1,p:0,k:0},agniNote:"温かい塩味が食事の始まりの合図になるとされる",usage:"食事の最初に。具は季節の野菜と海藻で。"},
- {id:"almond",name:"アーモンド",category:"食材・料理",rasas:["甘","渋"],virya:"温性",doshaEffect:{v:-1,p:0,k:1},agniNote:"油分と重さで乾燥・空腹感を補うとされる",usage:"一晩浸水して皮をむくと古典的。1日5〜10粒目安。"},
- {id:"honey",name:"はちみつ",category:"食材・料理",rasas:["甘","渋"],virya:"温性",doshaEffect:{v:0,p:1,k:-1},agniNote:"重さを軽くする甘味とされる（加熱は避けるのが古典的）",usage:"ぬるめの飲み物に少量。熱いお茶には入れない。"},
- {id:"dates",name:"デーツ",category:"食材・料理",rasas:["甘"],virya:"温性",doshaEffect:{v:-1,p:-1,k:1},agniNote:"甘みと重さで消耗感を補うとされる",usage:"間食に2〜3粒。温めたミルクと合わせるのも古典的。"},
- {id:"sesameoil",name:"ごま油",category:"食材・料理",rasas:["甘","苦","渋"],virya:"温性",doshaEffect:{v:-1,p:1,k:0},agniNote:"乾燥を潤し、冷えを温める油とされる",usage:"料理の仕上げや、入浴前の軽いオイルケアに。"},
- {id:"ashwagandha",name:"アシュワガンダ",category:"ハーブ",rasas:["苦","渋","甘"],virya:"温性",doshaEffect:{v:-1,p:1,k:1},agniNote:"消耗と落ち着かなさを鎮める方向とされる",usage:"温めたミルクに溶かすのが古典的。体調に合わせて。"},
- {id:"brahmi",name:"ブラフミー（ゴツコラ）",category:"ハーブ",rasas:["苦","渋","甘"],virya:"冷性",doshaEffect:{v:-1,p:-1,k:0},agniNote:"熱と落ち着かなさを冷まして整えるとされる",usage:"お茶として。集中したい午後に。"},
- {id:"mct",name:"MCTオイル",category:"食材・料理",rasas:["甘"],virya:"平性",doshaEffect:{v:-1,p:0,k:0},agniNote:"消化負担の軽い油分として使われることがある",usage:"コーヒーや汁物に小さじ1から少量ずつ。"}
+/**
+ * AGNI / GUNA - DRAVYA (食材・スパイス・お茶・ハーブ辞典)
+ * 25品目の初期データ
+ *
+ * doshaEffect: -1 = 鎮静（下げる / MATCH対象）, 0 = 中立, 1 = 増加（上げる）
+ * rasas: 6味（甘・酸・塩・辛・苦・渋）
+ * virya: 温性 / 冷性 / 平性
+ */
+
+const DRAVYA_DATA = [
+  // ===== スパイス (8品目) =====
+  {
+    id: "cumin",
+    name: "クミン（ジーラ）",
+    category: "スパイス",
+    rasas: ["辛", "苦"],
+    virya: "温性",
+    doshaEffect: { v: -1, p: 0, k: -1 },
+    agniNote: "消化の火を穏やかに高め、食後のガスや張りを抑える万能スパイス。",
+    usage: "白湯に小さじ1/2を煮出してクミンティーに。炒め物やスープの香り付けにも。"
+  },
+  {
+    id: "coriander",
+    name: "コリアンダーシード",
+    category: "スパイス",
+    rasas: ["甘", "苦", "渋"],
+    virya: "冷性",
+    doshaEffect: { v: -1, p: -1, k: -1 },
+    agniNote: "熱を持たせずに消化を助ける。ピッタ過剰や胃の熱感がある時に最適。",
+    usage: "軽く潰してお湯を注ぎ、蒸らしてハーブティーに。夏の水分補給にも好相性。"
+  },
+  {
+    id: "fennel",
+    name: "フェンネルシード",
+    category: "スパイス",
+    rasas: ["甘", "辛", "苦"],
+    virya: "冷性",
+    doshaEffect: { v: -1, p: -1, k: -1 },
+    agniNote: "食後の消化を促進しつつ、胃の熱や膨満感をスッと鎮める。",
+    usage: "食後に数粒そのまま噛むか、お湯で抽出して飲む。"
+  },
+  {
+    id: "ginger",
+    name: "ジンジャー（生姜）",
+    category: "スパイス",
+    rasas: ["辛", "甘"],
+    virya: "温性",
+    doshaEffect: { v: -1, p: 1, k: -1 },
+    agniNote: "低下したアグニに点火する代表格。生は穏やか、乾燥はより強い温め作用。",
+    usage: "食前に薄切り1枚に塩を少々振って噛む。すりおろしを味噌汁や白湯に。"
+  },
+  {
+    id: "turmeric",
+    name: "ターメリック（ウコン）",
+    category: "スパイス",
+    rasas: ["苦", "渋", "辛"],
+    virya: "温性",
+    doshaEffect: { v: 0, p: 0, k: -1 },
+    agniNote: "巡りと浄化を助け、重だるさや停滞感を払う。黒胡椒と合わせると吸収効率が上がる。",
+    usage: "キチャリや蒸し野菜、温かいミルク・豆乳にひとつまみ加える。"
+  },
+  {
+    id: "cardamom",
+    name: "カルダモン",
+    category: "スパイス",
+    rasas: ["甘", "辛"],
+    virya: "冷性",
+    doshaEffect: { v: -1, p: -1, k: -1 },
+    agniNote: "コーヒーや乳製品の重さ・刺激を和らげ、食後の頭のスッキリ感を保つ。",
+    usage: "鞘を割って中の種をコーヒーや紅茶、白湯に1〜2粒浮かべる。"
+  },
+  {
+    id: "black_pepper",
+    name: "黒胡椒",
+    category: "スパイス",
+    rasas: ["辛"],
+    virya: "温性",
+    doshaEffect: { v: -1, p: 1, k: -1 },
+    agniNote: "停滞した消化（Manda）を鋭く刺激し、未消化物の蓄積を防ぐ。",
+    usage: "挽きたてをスープや蒸し野菜に。胃に熱がある時は控えめにする。"
+  },
+  {
+    id: "cinnamon",
+    name: "シナモン",
+    category: "スパイス",
+    rasas: ["辛", "甘", "渋"],
+    virya: "温性",
+    doshaEffect: { v: -1, p: 1, k: -1 },
+    agniNote: "末端の冷えを温め、甘味による重さを軽くして消化を後押しする。",
+    usage: "焼き芋、オートミール、温かいお茶にひと振り。セイロン種が穏やかで日常向き。"
+  },
+
+  // ===== ハーブ (1品目) =====
+  {
+    id: "triphala",
+    name: "トリファラ",
+    category: "ハーブ",
+    rasas: ["甘", "酸", "辛", "苦", "渋"],
+    virya: "平性",
+    doshaEffect: { v: -1, p: -1, k: -1 },
+    agniNote: "塩味以外の5味を備え、3ドーシャを整えながら穏やかな排泄と消化の土台を支える。",
+    usage: "就寝前または起床時に、ぬるま湯と一緒に少量（目安に従い）取り入れる。"
+  },
+
+  // ===== 飲み物 (6品目) =====
+  {
+    id: "sayu",
+    name: "白湯（さゆ）",
+    category: "飲み物",
+    rasas: ["甘"],
+    virya: "温性",
+    doshaEffect: { v: -1, p: 0, k: -1 },
+    agniNote: "胃腸に一切の負担をかけず、冷えた消化管を内側から温めてアグニを起こす。",
+    usage: "起床後や食間に、すすれる温度（50〜60℃目安）でゆっくり飲む。"
+  },
+  {
+    id: "ginger_tea",
+    name: "生姜湯",
+    category: "飲み物",
+    rasas: ["辛", "甘"],
+    virya: "温性",
+    doshaEffect: { v: -1, p: 1, k: -1 },
+    agniNote: "冷えや朝の重だるさが強い時に、素早く血流と消化の火を立ち上げる。",
+    usage: "寒い朝や冷えを感じた夕方に。ピッタ優勢時は生姜を控えめにする。"
+  },
+  {
+    id: "hojicha",
+    name: "ほうじ茶",
+    category: "飲み物",
+    rasas: ["渋", "苦"],
+    virya: "温性",
+    doshaEffect: { v: 0, p: -1, k: -1 },
+    agniNote: "カフェインが少なく胃に優しい。焙煎の香ばしさが食後の重さを軽くする。",
+    usage: "食後や夕方以降のリラックスタイムに温かい状態で飲む。"
+  },
+  {
+    id: "tochucha",
+    name: "杜仲茶",
+    category: "飲み物",
+    rasas: ["苦", "渋"],
+    virya: "平性",
+    doshaEffect: { v: 0, p: -1, k: -1 },
+    agniNote: "ノンカフェインで巡りを妨げず、むくみや重だるさ（Kapha）が気になる日に合う。",
+    usage: "日中の水分補給や夜の食事のお供に。冷やさず常温〜温かめで。"
+  },
+  {
+    id: "rooibos",
+    name: "ルイボスティー",
+    category: "飲み物",
+    rasas: ["甘", "渋"],
+    virya: "平性",
+    doshaEffect: { v: -1, p: -1, k: 0 },
+    agniNote: "カフェインゼロで刺激が少なく、乾燥やほてりがある時の水分補給に適する。",
+    usage: "午後以降のカフェイン回避タイムや入浴後の水分補給に。"
+  },
+  {
+    id: "kuromamecha",
+    name: "黒豆茶",
+    category: "飲み物",
+    rasas: ["甘", "渋"],
+    virya: "温性",
+    doshaEffect: { v: -1, p: 0, k: 0 },
+    agniNote: "穏やかな甘味と温性で、ヴァータの冷え・乾燥を優しく潤す。",
+    usage: "秋冬の乾燥期や、夕方以降の落ち着いた一服に。"
+  },
+
+  // ===== 食材・料理 (10品目) =====
+  {
+    id: "ghee",
+    name: "ギー（精製バター）",
+    category: "食材・料理",
+    rasas: ["甘"],
+    virya: "冷性",
+    doshaEffect: { v: -1, p: -1, k: 1 },
+    agniNote: "熱を上げずにアグニを高める最上の良質油。乾燥（Vata）と炎症・熱（Pitta）を鎮める。",
+    usage: "温かいご飯やキチャリ、味噌汁に小さじ1/2〜1を垂らす。カパ過多時は控えめに。"
+  },
+  {
+    id: "kitchari",
+    name: "キチャリ（豆と米の粥）",
+    category: "食材・料理",
+    rasas: ["甘", "渋"],
+    virya: "平性",
+    doshaEffect: { v: -1, p: -1, k: -1 },
+    agniNote: "消化負担が極めて低く、断食明けや胃腸リカバリー時の基本食となる完全バランス食。",
+    usage: "米とムング豆をクミン・ターメリック・生姜・少量のギーで柔らかく煮込む。"
+  },
+  {
+    id: "steamed_veg",
+    name: "蒸し野菜",
+    category: "食材・料理",
+    rasas: ["甘", "渋"],
+    virya: "温性",
+    doshaEffect: { v: -1, p: -1, k: -1 },
+    agniNote: "生野菜より消化しやすく、水分と温かさを保ったまま胃腸に届く。",
+    usage: "季節の根菜やきのこを蒸し、塩と少量のオリーブオイルまたはギーで仕上げる。"
+  },
+  {
+    id: "baked_sweet_potato",
+    name: "焼き芋",
+    category: "食材・料理",
+    rasas: ["甘"],
+    virya: "平性",
+    doshaEffect: { v: -1, p: -1, k: 1 },
+    agniNote: "自然な甘味と重みでヴァータの落ち着かなさを鎮め、持続的なエネルギーになる。",
+    usage: "温かいまま少量の良質な油と塩を添えて食べる。冷めすぎたものは温め直す。"
+  },
+  {
+    id: "grated_daikon",
+    name: "大根おろし",
+    category: "食材・料理",
+    rasas: ["辛", "甘"],
+    virya: "温性",
+    doshaEffect: { v: 0, p: 0, k: -1 },
+    agniNote: "消化酵素が豊富で、脂質や炭水化物の食後の重さ（Manda）を軽くする。",
+    usage: "焼き魚や主菜に添える。冷えが強い時は温かい汁物に加えてみぞれ汁にする。"
+  },
+  {
+    id: "miso_soup",
+    name: "味噌汁",
+    category: "食材・料理",
+    rasas: ["塩", "甘"],
+    virya: "温性",
+    doshaEffect: { v: -1, p: 0, k: -1 },
+    agniNote: "発酵の力と温かさで消化管を潤し、塩味がアグニを穏やかに刺激する。",
+    usage: "食事の最初に温かい状態で飲む。乾燥時はわかめや根菜、冷え時は生姜をプラス。"
+  },
+  {
+    id: "almond",
+    name: "アーモンド（浸水・皮むき）",
+    category: "食材・料理",
+    rasas: ["甘"],
+    virya: "温性",
+    doshaEffect: { v: -1, p: 0, k: 1 },
+    agniNote: "良質な油分と滋養でヴァータを安定させる。浸水して薄皮をむくと消化負担が減る。",
+    usage: "一晩水に浸して皮をむき、1日5〜10粒ほどを間食や朝食に。"
+  },
+  {
+    id: "honey",
+    name: "はちみつ（非加熱）",
+    category: "食材・料理",
+    rasas: ["甘", "渋"],
+    virya: "温性",
+    doshaEffect: { v: 0, p: 0, k: -1 },
+    agniNote: "甘味でありながらカパの停滞を削る特殊な性質を持つ。※アーユルヴェーダでは加熱厳禁。",
+    usage: "白湯やハーブティーが人肌（40℃以下）に冷めてから小さじ1を加える。"
+  },
+  {
+    id: "dates",
+    name: "デーツ",
+    category: "食材・料理",
+    rasas: ["甘"],
+    virya: "冷性",
+    doshaEffect: { v: -1, p: -1, k: 1 },
+    agniNote: "素早く滋養を補い、運動後の疲労やヴァータ・ピッタの消耗を穏やかに回復させる。",
+    usage: "午後の間食やラン後の補食に1〜2粒。ギーを少し挟むとヴァータ鎮静度が増す。"
+  },
+  {
+    id: "sesame_oil",
+    name: "ごま油（太白・焙煎）",
+    category: "食材・料理",
+    rasas: ["甘", "渋"],
+    virya: "温性",
+    doshaEffect: { v: -1, p: 1, k: 0 },
+    agniNote: "強い温めと潤い作用で、冷えと乾燥（Vata）を最も効率よく中和する。",
+    usage: "冬場の調理油として少量使うほか、太白ごま油は乾燥時のセルフオイルケアにも。"
+  }
 ];
+
+// グローバル参照用（index.htmlでapp.jsより先に読み込む想定）
+window.DRAVYA_DATA = DRAVYA_DATA;
 const PRAKRITI_QUESTIONS=[
- {q:"骨格・体つきは？",options:[{t:"細身で関節が目立つ",d:"V"},{t:"中肉で筋肉がつきやすい",d:"P"},{t:"がっしりして骨太",d:"K"}]},
- {q:"肌質は？",options:[{t:"乾燥しやすく薄い",d:"V"},{t:"敏感で赤み・ほてりが出やすい",d:"P"},{t:"厚みがあり潤いが保たれる",d:"K"}]},
- {q:"寒さ・暑さの耐性は？",options:[{t:"寒さと風が苦手",d:"V"},{t:"暑さと日差しが苦手",d:"P"},{t:"湿気と寒さで重だるくなる",d:"K"}]},
- {q:"食欲の安定性は？",options:[{t:"波があり、食べ忘れることもある",d:"V"},{t:"強く、空腹でイライラしやすい",d:"P"},{t:"安定していて食事を抜いても平気",d:"K"}]},
- {q:"睡眠の深さは？",options:[{t:"浅く、目覚めやすい",d:"V"},{t:"寝つきはよいが暑さで目覚める",d:"P"},{t:"深く長く、朝起きるのがつらい",d:"K"}]},
- {q:"思考のスピードは？",options:[{t:"速く、発想が次々浮かぶ",d:"V"},{t:"鋭く、論理的に詰める",d:"P"},{t:"じっくり、腰を据えて考える",d:"K"}]},
- {q:"ストレス反応は？",options:[{t:"不安・心配が先に立つ",d:"V"},{t:"イライラ・批判的になる",d:"P"},{t:"引きこもって動きたくなくなる",d:"K"}]},
- {q:"体重の変化は？",options:[{t:"増えにくく、減りやすい",d:"V"},{t:"増減が食事量に素直に連動する",d:"P"},{t:"増えやすく、減りにくい",d:"K"}]},
- {q:"話し方・声は？",options:[{t:"速く、話題が飛びやすい",d:"V"},{t:"はっきり、説得力がある",d:"P"},{t:"ゆっくり、穏やかで響く",d:"K"}]},
- {q:"1日のリズムは？",options:[{t:"日によって大きく変わる",d:"V"},{t:"計画通りに回したい",d:"P"},{t:"一定で、変化は苦手",d:"K"}]}
+ {q:"体格・骨格",options:[{t:"A 細身で関節が目立ち体重が増えにくい",d:"V"},{t:"B 中肉中背で筋肉がつきやすく安定",d:"P"},{t:"C がっしり・丸みがあり増えやすい",d:"K"}]},
+ {q:"肌と髪の傾向",options:[{t:"A 乾燥しやすく冬に粉をふきやすい",d:"V"},{t:"B 温かく赤みや吹き出物が出やすい",d:"P"},{t:"C しっとりして皮脂やむくみが出やすい",d:"K"}]},
+ {q:"寒暖の苦手さ",options:[{t:"A 寒さ・乾燥・冷風が苦手で手足が冷えやすい",d:"V"},{t:"B 暑さと強い日差しが苦手で汗をかきやすい",d:"P"},{t:"C 湿気と冷え（梅雨や雨）が苦手で体が重くなる",d:"K"}]},
+ {q:"食欲と消化の波",options:[{t:"A 空腹に波がありガスが溜まりやすい",d:"V"},{t:"B 食欲が強く遅れるとイライラ・胃の熱感",d:"P"},{t:"C 食欲は穏やかだが食後に眠くなりやすい",d:"K"}]},
+ {q:"睡眠の質",options:[{t:"A 眠りが浅く途中で目覚めやすい",d:"V"},{t:"B 寝つきは普通だが深夜に冴えると頭が回る",d:"P"},{t:"C 深く長く眠れ、朝の立ち上がりが遅い",d:"K"}]},
+ {q:"日常のペース",options:[{t:"A 行動や判断が速いが飽きやすく疲れやすい",d:"V"},{t:"B 目的志向でテキパキ動き非効率に焦りやすい",d:"P"},{t:"C ゆったり一定ペースで粘り強い",d:"K"}]},
+ {q:"思考と記憶",options:[{t:"A 発想が次々浮かび覚えるのも忘れるのも速い",d:"V"},{t:"B 論理的に整理し数字や手順の記憶が強い",d:"P"},{t:"C 理解はゆっくりだが一度覚えると忘れにくい",d:"K"}]},
+ {q:"ストレス時の反応",options:[{t:"A 不安・ソワソワ感・呼吸が浅くなる",d:"V"},{t:"B イライラ・批判的になり肩や頭に熱がこもる",d:"P"},{t:"C 無気力・甘いものや寝だめに走る",d:"K"}]},
+ {q:"便通の傾向",options:[{t:"A 乾燥気味・コロコロ・不規則になりやすい",d:"V"},{t:"B 1日1〜2回で柔らかめ〜やや緩くなりやすい",d:"P"},{t:"C 重くまとまりがありリズムはゆっくり一定",d:"K"}]},
+ {q:"好みの気候・環境",options:[{t:"A 暖かく湿り気のある静かな空間",d:"V"},{t:"B 涼しく風通しの良い整頓された空間",d:"P"},{t:"C 乾燥して暖かく少し変化のある空間",d:"K"}]}
 ];
 const PROTOCOLS=[
  {id:"dinacharya",name:"通常ディナチャリヤ（基本日課）",summary:"起床〜就寝までの標準リズム",steps:[
@@ -90,4 +330,26 @@ const SEASONS=[
  {id:"summer",name:"夏",dosha:"P",note:"熱が溜まり、ほてり・イライラ・胃の熱感が出やすい季節とされます。"},
  {id:"autumn",name:"秋",dosha:"V",note:"乾燥と風で、肌や喉の乾き・落ち着かなさが出やすい季節とされます。"},
  {id:"winter",name:"冬",dosha:"K",note:"寒さと重さで、停滞感・食後の眠気が出やすい季節とされます。"}
+];
+
+const SCENE_PRESETS=[
+ {id:"cold-dry",name:"冷え・乾燥",sliders:{temp:-3,moist:-3,weight:-2},agni:"Vishama"},
+ {id:"heavy",name:"胃もたれ・停滞",sliders:{temp:-1,moist:2,weight:3},agni:"Manda"},
+ {id:"heat",name:"熱感・イライラ",sliders:{temp:3,moist:1,weight:-1},agni:"Tikshna"},
+ {id:"exercise",name:"運動・発汗後",sliders:{temp:2,moist:-3,weight:-2},agni:"Vishama"},
+ {id:"fasting",name:"断食明け回復",sliders:{temp:-2,moist:-2,weight:-3},agni:"Manda"}
+];
+const MORNING_CHECK=[
+ {id:"tongue",label:"舌苔",options:[
+  {t:"なし",sliders:{temp:0,moist:0,weight:0},agni:null},
+  {t:"白く厚い",sliders:{temp:0,moist:2,weight:2},agni:"Manda"},
+  {t:"黄色っぽい",sliders:{temp:2,moist:1,weight:0},agni:"Tikshna"}]},
+ {id:"stool",label:"便通",options:[
+  {t:"乾燥・硬め",sliders:{temp:0,moist:-3,weight:-1},agni:"Vishama"},
+  {t:"良好",sliders:{temp:0,moist:0,weight:0},agni:null},
+  {t:"軟らかめ・緩い",sliders:{temp:1,moist:2,weight:0},agni:"Tikshna"}]},
+ {id:"wake",label:"起床時の体感",options:[
+  {t:"軽い・浅い",sliders:{temp:-1,moist:0,weight:-2},agni:"Vishama"},
+  {t:"安定",sliders:{temp:0,moist:0,weight:0},agni:null},
+  {t:"重い・だるい",sliders:{temp:0,moist:1,weight:3},agni:"Manda"}]}
 ];

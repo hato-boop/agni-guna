@@ -147,3 +147,22 @@ footer{margin:26px 2px 0;color:var(--sub);font-size:12px;border-top:1px solid va
  .wrap{max-width:560px}.header-in,.tabbar-in{max-width:560px}
  .seg-btns{grid-template-columns:repeat(4,1fr)}
 }
+/* v2 additions */
+.dial-wrap svg{max-width:340px}
+.deadline-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.deadline-badge{border:1px solid var(--line);border-radius:999px;padding:5px 11px;
+ font-size:12px;background:var(--chip)}
+.deadline-badge.passed{opacity:.55;text-decoration:line-through}
+.preset-row{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;
+ -webkit-overflow-scrolling:touch;scrollbar-width:none}
+.preset-row::-webkit-scrollbar{display:none}
+.preset-row .chip{flex:none}
+.q .opts-3{grid-template-columns:repeat(3,1fr)}
+.q .opts-3 button{text-align:center;padding:9px 4px}
+.weekly-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.weekly-grid>div{border:1px solid var(--line);border-radius:12px;padding:10px 4px;background:var(--chip)}
+.weekly-grid span{display:block;font-size:11px}
+.weekly-grid b{font-size:22px}
+@media (min-width:700px){
+ .wrap{max-width:520px}.header-in,.tabbar-in{max-width:520px}
+}
