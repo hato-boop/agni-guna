@@ -1,0 +1,18 @@
+{
+ "name": "AGNI / GUNA",
+ "short_name": "AGNI/GUNA",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#F5F3EE",
+ "theme_color": "#1F2328",
+ "description": "物理パラメータの調整計器・セルフケア記録ノート",
+ "icons": [
+  {
+   "src": "data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Crect%20width%3D%27512%27%20height%3D%27512%27%20rx%3D%27112%27%20fill%3D%27%23F5F3EE%27%2F%3E%3Ccircle%20cx%3D%27256%27%20cy%3D%27256%27%20r%3D%27150%27%20fill%3D%27none%27%20stroke%3D%27%234A6278%27%20stroke-width%3D%2756%27%20stroke-dasharray%3D%27282%20660%27%20transform%3D%27rotate%28-90%20256%20256%29%27%2F%3E%3Ccircle%20cx%3D%27256%27%20cy%3D%27256%27%20r%3D%27150%27%20fill%3D%27none%27%20stroke%3D%27%23B85D3B%27%20stroke-width%3D%2756%27%20stroke-dasharray%3D%27282%20660%27%20transform%3D%27rotate%2830%20256%20256%29%27%2F%3E%3Ccircle%20cx%3D%27256%27%20cy%3D%27256%27%20r%3D%27150%27%20fill%3D%27none%27%20stroke%3D%27%235B7052%27%20stroke-width%3D%2756%27%20stroke-dasharray%3D%27282%20660%27%20transform%3D%27rotate%28150%20256%20256%29%27%2F%3E%3Cline%20x1%3D%27256%27%20y1%3D%27256%27%20x2%3D%27338%27%20y2%3D%27164%27%20stroke%3D%27%231F2328%27%20stroke-width%3D%2730%27%20stroke-linecap%3D%27round%27%2F%3E%3Ccircle%20cx%3D%27256%27%20cy%3D%27256%27%20r%3D%2736%27%20fill%3D%27%23B85D3B%27%2F%3E%3C%2Fsvg%3E",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ]
+}
