@@ -31,6 +31,11 @@ try{
 </header>
 
 <main class="wrap">
+ <section class="tab" id="tab-guide">
+  <h2>入門<span class="en">GUIDE</span></h2>
+  <div id="guideRoot"></div>
+ </section>
+
  <section class="tab active" id="tab-now">
   <h2>現在計器<span class="en">NOW</span></h2>
   <div class="card dial-wrap">
@@ -169,12 +174,13 @@ try{
 
  <footer>
   <p>本アプリは体調管理と生活リズムの目安を記録するセルフケアツールであり、医療上の診断・治療を目的とするものではありません。表示は一般的な目安です。気になる症状がある場合は医療機関に相談してください。</p>
-  <p class="mono">AGNI / GUNA v2.0</p>
+  <p class="mono">AGNI / GUNA v3.0</p>
  </footer>
 </main>
 
 <nav class="tabbar" aria-label="メインタブ">
  <div class="tabbar-in" id="tabbar">
+  <button data-tab="guide"><b>GUIDE</b>入門</button>
   <button data-tab="now" class="active"><b>NOW</b>現在計器</button>
   <button data-tab="balance"><b>BALANCE</b>体質＆揺らぎ</button>
   <button data-tab="dravya"><b>DRAVYA</b>辞典</button>

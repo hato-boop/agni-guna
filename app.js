@@ -1,7 +1,7 @@
 "use strict";
 /* AGNI / GUNA app */
 const LS_KEY="agniGuna.v1";
-const APP_VERSION="v2.0", CACHE_NAME="agni-guna-v2";
+const APP_VERSION="v3.0", CACHE_NAME="agni-guna-v3";
 const DRAVYA=(typeof window!=="undefined"&&window.DRAVYA_DATA)||[];
 const DOSHA={
  V:{name:"ヴァータ",en:"Vata",color:"var(--v)",fill:"fill-v",trait:"風・空／冷・乾・軽"},
@@ -22,7 +22,10 @@ const DEFAULTS={
  env:{season:"winter",temp:"cold",hum:"dry",wind:"weak"},
  proto:"dinacharya",
  seasonShift:0,
- prakritiType:""
+ prakritiType:"",
+ metaphorMode:"plain",
+ lessonIndex:0,
+ lessonDone:0
 };
 let state=load();
 let previewBlock=null; /* index into TIME_BLOCKS or null */
@@ -62,6 +65,9 @@ function sanitize(s){
  if(PROTOCOLS.some(p=>p.id===s.proto)) d.proto=s.proto;
  if([-1,0,1].includes(Number(s.seasonShift))) d.seasonShift=Number(s.seasonShift);
  if(typeof s.prakritiType==="string") d.prakritiType=s.prakritiType.slice(0,60);
+ if(["plain","weather","season","cooking"].includes(s.metaphorMode)) d.metaphorMode=s.metaphorMode;
+ if(Number.isFinite(Number(s.lessonIndex))) d.lessonIndex=Math.max(0,Math.min(5,Math.floor(Number(s.lessonIndex))));
+ if(Number.isFinite(Number(s.lessonDone))) d.lessonDone=Math.max(0,Math.min(6,Math.floor(Number(s.lessonDone))));
  return d;
 }
 function validLog(l){
@@ -598,9 +604,9 @@ function renderLog(){
 }
 /* ---- data management ---- */
 function exportJSON(){
- const payload={app:"AGNI/GUNA",version:2,exportedAt:new Date().toISOString(),
+ const payload={app:"AGNI/GUNA",version:3,exportedAt:new Date().toISOString(),
   prakriti:state.prakriti,logs:state.logs,
-  settings:{theme:state.theme,sliders:state.sliders,agni:state.agni,env:state.env,proto:state.proto,seasonShift:state.seasonShift,prakritiType:state.prakritiType}};
+  settings:{theme:state.theme,sliders:state.sliders,agni:state.agni,env:state.env,proto:state.proto,seasonShift:state.seasonShift,prakritiType:state.prakritiType,metaphorMode:state.metaphorMode,lessonIndex:state.lessonIndex,lessonDone:state.lessonDone}};
  const d=new Date();
  const name=`agni-guna-backup-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
@@ -624,6 +630,9 @@ function importJSON(file){
     proto:data.settings&&data.settings.proto,
     seasonShift:data.settings&&data.settings.seasonShift,
     prakritiType:data.settings&&data.settings.prakritiType,
+    metaphorMode:data.settings&&data.settings.metaphorMode,
+    lessonIndex:data.settings&&data.settings.lessonIndex,
+    lessonDone:data.settings&&data.settings.lessonDone,
     prakriti:data.prakriti,
     logs:data.logs
    };
@@ -661,11 +670,162 @@ function loadSamples(){
  $("dataMsg").textContent="サンプルログを7件追加しました。";
  toast("サンプルデータを読み込みました");
 }
+/* ---- GUIDE (beginner) ---- */
+let guideTerm=0;
+function guideArt(kind){
+ const common='fill="none" stroke-linecap="round" stroke-linejoin="round"';
+ const arts={
+  wind:`<path d="M12 34h34a10 10 0 1 0-10-13" stroke="var(--v)" stroke-width="5" ${common}/><path d="M8 52h46a11 11 0 1 1-11 14" stroke="var(--v)" stroke-width="5" stroke-dasharray="9 6" ${common}/><path d="M18 70h24" stroke="var(--text)" stroke-width="4" ${common}/>`,
+  fire:`<path d="M50 8c5 17 24 24 24 43a24 24 0 1 1-48 0c0-10 6-16 11-24 2 7 6 11 11 13-3-11-1-22 2-32z" fill="var(--p)" opacity=".9"/><path d="M50 48c4 8 12 12 12 21a12 12 0 1 1-24 0c0-8 7-13 12-21z" fill="var(--card)"/>`,
+  water:`<path d="M50 8c12 20 26 34 26 52a26 26 0 1 1-52 0c0-18 14-32 26-52z" fill="var(--k)" opacity=".88"/><path d="M34 66c8 7 24 7 32 0" stroke="var(--card)" stroke-width="5" ${common}/><path d="M28 82h44" stroke="var(--k)" stroke-width="4" stroke-dasharray="3 7" ${common}/>`,
+  sun:`<circle cx="50" cy="50" r="19" fill="var(--p)"/><g stroke="var(--p)" stroke-width="5" ${common}><path d="M50 10v12M50 78v12M10 50h12M78 50h12M22 22l8 8M70 70l8 8M78 22l-8 8M30 70l-8 8"/></g>`,
+  moon:`<path d="M68 12a38 38 0 1 0 20 62A44 44 0 0 1 68 12z" fill="var(--v)"/><path d="M76 20l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="var(--p)"/>`,
+  pot:`<path d="M24 42h52l-5 38a8 8 0 0 1-8 7H37a8 8 0 0 1-8-7z" fill="var(--chip)" stroke="var(--text)" stroke-width="4"/><path d="M18 42h64" stroke="var(--text)" stroke-width="6" ${common}/><path d="M50 12c3 8 12 11 12 20a12 12 0 1 1-24 0c0-6 4-9 7-14 1 4 3 6 5 7-1-5-1-9 0-13z" fill="var(--p)"/><path d="M34 62h32" stroke="var(--k)" stroke-width="4" stroke-dasharray="8 6" ${common}/>`,
+  tongue:`<path d="M28 16h44v34c0 24-10 38-22 38S28 74 28 50z" fill="var(--p)" opacity=".82"/><path d="M50 24v48" stroke="var(--card)" stroke-width="5" ${common}/><circle cx="39" cy="42" r="3" fill="var(--card)"/><circle cx="61" cy="42" r="3" fill="var(--card)"/><circle cx="50" cy="62" r="3" fill="var(--card)"/>`,
+  spice:`<path d="M28 58h44l-6 24H34z" fill="var(--chip)" stroke="var(--text)" stroke-width="4"/><path d="M24 58h52" stroke="var(--text)" stroke-width="6" ${common}/><circle cx="38" cy="42" r="9" fill="var(--p)"/><circle cx="55" cy="34" r="10" fill="var(--k)"/><circle cx="68" cy="46" r="8" fill="var(--v)"/><path d="M55 24c2-8 8-12 15-13-1 8-6 13-15 13z" fill="var(--k)"/>`,
+  leaf:`<path d="M82 16C48 18 22 38 20 76c38-2 60-26 62-60z" fill="var(--k)" opacity=".9"/><path d="M26 74C42 52 60 36 78 22" stroke="var(--card)" stroke-width="5" ${common}/>`,
+  scale:`<path d="M50 14v62M28 84h44" stroke="var(--text)" stroke-width="5" ${common}/><path d="M18 28h64" stroke="var(--text)" stroke-width="5" ${common}/><path d="M18 28L6 52h24zM82 28L70 52h24z" fill="var(--chip)" stroke="var(--v)" stroke-width="4"/><circle cx="50" cy="14" r="6" fill="var(--p)"/>`,
+  gauge:`<path d="M16 72a40 40 0 0 1 68 0" fill="none" stroke="var(--line)" stroke-width="12"/><path d="M16 72a40 40 0 0 1 24-35" fill="none" stroke="var(--v)" stroke-width="12"/><path d="M60 37a40 40 0 0 1 24 35" fill="none" stroke="var(--p)" stroke-width="12"/><path d="M50 72L66 42" stroke="var(--text)" stroke-width="6" ${common}/><circle cx="50" cy="72" r="7" fill="var(--text)"/>`,
+  seed:`<path d="M50 88V52" stroke="var(--k)" stroke-width="6" ${common}/><path d="M50 54C34 54 24 42 23 24c18 1 28 12 27 30zM50 46c0-18 10-29 27-31 0 18-10 29-27 31z" fill="var(--k)" opacity=".9"/><path d="M24 88h52" stroke="var(--text)" stroke-width="5" stroke-dasharray="8 6" ${common}/>`,
+  wave:`<path d="M8 38c12-14 24-14 36 0s24 14 36 0 12-10 12-6" stroke="var(--v)" stroke-width="6" ${common}/><path d="M8 64c12-14 24-14 36 0s24 14 36 0 12-10 12-6" stroke="var(--k)" stroke-width="6" stroke-dasharray="10 6" ${common}/>`,
+  cloud:`<path d="M28 76a18 18 0 0 1-2-36 26 26 0 0 1 49-6 18 18 0 0 1-3 42z" fill="var(--chip)" stroke="var(--v)" stroke-width="4"/><path d="M34 88h32" stroke="var(--sub)" stroke-width="4" stroke-dasharray="3 7" ${common}/>`,
+  thermo:`<path d="M44 12a8 8 0 0 1 16 0v48a18 18 0 1 1-16 0z" fill="var(--chip)" stroke="var(--text)" stroke-width="4"/><path d="M52 34v38" stroke="var(--p)" stroke-width="8" ${common}/><circle cx="52" cy="76" r="10" fill="var(--p)"/><path d="M68 28h12M68 44h12" stroke="var(--sub)" stroke-width="4" ${common}/>`,
+  seasons:`<circle cx="50" cy="50" r="34" fill="none" stroke="var(--line)" stroke-width="10"/><path d="M50 16a34 34 0 0 1 30 17" fill="none" stroke="var(--k)" stroke-width="10"/><path d="M80 33a34 34 0 0 1-13 43" fill="none" stroke="var(--p)" stroke-width="10"/><path d="M67 76a34 34 0 0 1-40 3" fill="none" stroke="var(--v)" stroke-width="10" stroke-dasharray="8 5"/><circle cx="50" cy="50" r="8" fill="var(--text)"/>`,
+  weather:`<circle cx="34" cy="32" r="15" fill="var(--p)"/><path d="M34 74a16 16 0 0 1-1-32 23 23 0 0 1 43-5 16 16 0 0 1-2 37z" fill="var(--chip)" stroke="var(--v)" stroke-width="4"/><path d="M38 84l-4 8M56 84l-4 8M74 84l-4 8" stroke="var(--v)" stroke-width="4" ${common}/>`,
+  bath:`<path d="M14 52h72l-7 28a8 8 0 0 1-8 6H29a8 8 0 0 1-8-6z" fill="var(--chip)" stroke="var(--text)" stroke-width="4"/><path d="M24 52V28a12 12 0 0 1 24 0" fill="none" stroke="var(--v)" stroke-width="5"/><path d="M58 34c4-6 4-10 0-16M74 34c4-6 4-10 0-16" stroke="var(--p)" stroke-width="4" ${common}/><path d="M28 68h44" stroke="var(--k)" stroke-width="4" stroke-dasharray="8 6" ${common}/>`,
+  clock:`<circle cx="50" cy="50" r="38" fill="var(--chip)" stroke="var(--text)" stroke-width="4"/><path d="M50 50V28M50 50l16 10" stroke="var(--p)" stroke-width="6" ${common}/><circle cx="50" cy="50" r="5" fill="var(--text)"/><path d="M50 16v7M50 77v7M16 50h7M77 50h7" stroke="var(--sub)" stroke-width="4" ${common}/>`,
+  book:`<path d="M22 18h28v64H22zM50 18h28v64H50z" fill="var(--chip)" stroke="var(--text)" stroke-width="4"/><path d="M30 34h12M30 48h12M58 34h12M58 48h12" stroke="var(--sub)" stroke-width="4" ${common}/><path d="M50 18v64" stroke="var(--p)" stroke-width="4"/>`
+ };
+ return `<svg viewBox="0 0 100 100" role="img" aria-hidden="true">${arts[kind]||arts.leaf}</svg>`;
+}
+function guideHero(){
+ return `<svg viewBox="0 0 340 190" role="img" aria-label="風・火・水と消化の火、性質の計器の図">
+  <circle cx="170" cy="92" r="72" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 7"/>
+  <circle cx="170" cy="38" r="34" fill="var(--chip)" stroke="var(--v)" stroke-width="2" stroke-dasharray="7 5"/>
+  <g transform="translate(138,6) scale(.64)">${guideArt("wind").replace(/<svg[^>]*>|<\/svg>/g,"")}</g>
+  <text x="170" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="var(--v)">V 風</text>
+  <circle cx="96" cy="128" r="34" fill="var(--chip)" stroke="var(--p)" stroke-width="2"/>
+  <g transform="translate(64,96) scale(.64)">${guideArt("fire").replace(/<svg[^>]*>|<\/svg>/g,"")}</g>
+  <text x="96" y="174" text-anchor="middle" font-size="13" font-weight="800" fill="var(--p)">P 火</text>
+  <circle cx="244" cy="128" r="34" fill="var(--chip)" stroke="var(--k)" stroke-width="2" stroke-dasharray="2 5"/>
+  <g transform="translate(212,96) scale(.64)">${guideArt("water").replace(/<svg[^>]*>|<\/svg>/g,"")}</g>
+  <text x="244" y="174" text-anchor="middle" font-size="13" font-weight="800" fill="var(--k)">K 水・土</text>
+  <circle cx="170" cy="112" r="27" fill="var(--card)" stroke="var(--text)" stroke-width="2"/>
+  <g transform="translate(143,85) scale(.54)">${guideArt("pot").replace(/<svg[^>]*>|<\/svg>/g,"")}</g>
+  <text x="170" y="151" text-anchor="middle" font-size="11" font-weight="800" fill="var(--text)">アグニ</text>
+ </svg>`;
+}
+function renderGuide(){
+ const root=$("guideRoot"); if(!root)return;
+ const metaphor=GUIDE_METAPHORS.find(m=>m.id===state.metaphorMode)||GUIDE_METAPHORS[0];
+ const lessonIndex=Math.max(0,Math.min(GUIDE_LESSONS.length-1,state.lessonIndex));
+ const lesson=GUIDE_LESSONS[lessonIndex];
+ const term=GUIDE_GLOSSARY[Math.max(0,Math.min(GUIDE_GLOSSARY.length-1,guideTerm))];
+ root.innerHTML=`
+ <div class="card guide-hero">
+  ${guideHero()}
+  <p class="guide-lead"><b>アーユルヴェーダは、傾きを測って少し調整する知恵です。</b></p>
+  <p class="note">風・火・水と土の3つの傾向（ドーシャ）、消化の火（アグニ）、性質の傾き（グナ）。この3つが分かれば、このアプリの計器が読めるようになります。</p>
+ </div>
+
+ <h2>まず3つの考え方<span class="en">BASICS</span></h2>
+ <div class="guide-grid">
+  ${GUIDE_CONCEPTS.map(c=>`<article class="guide-card">
+   <div class="guide-illus"><div class="art">${guideArt(c.icon)}</div><div class="meta"><b>${esc(c.title)}</b><span class="mono">${esc(c.en)}</span></div></div>
+   ${c.lines.map(l=>`<p>${esc(l)}</p>`).join("")}
+  </article>`).join("")}
+ </div>
+
+ <h2>ドーシャって何？<span class="en">THREE DOSHAS</span></h2>
+ <div class="guide-grid">
+  ${GUIDE_DOSHA_CARDS.map(d=>`<article class="guide-card dosha-${d.id.toLowerCase()}">
+   <div class="guide-illus"><div class="art">${guideArt(d.icon)}</div><div class="meta"><b><span class="guide-badge ${d.id.toLowerCase()}">${d.id}</span>${esc(d.title)}</b><span>${esc(d.elements)}／${esc(d.qualities)}</span></div></div>
+   <p><b>${esc(d.metaphor)}</b></p>
+   ${d.lines.map(l=>`<p>${esc(l)}</p>`).join("")}
+   <p class="note">${esc(d.balance)}</p>
+  </article>`).join("")}
+ </div>
+
+ <h2>用語ミニ辞典<span class="en">GLOSSARY 15</span></h2>
+ <div class="card">
+  <div class="chips" id="guideTermChips">
+   ${GUIDE_GLOSSARY.map((g,i)=>`<button class="chip ${i===guideTerm?"active":""}" data-term="${i}" aria-pressed="${i===guideTerm}">${esc(g.term)}</button>`).join("")}
+  </div>
+  <div class="glossary-detail">
+   <div class="art">${guideArt(term.icon)}</div>
+   <div><b>${esc(term.term)}</b> <span class="small mono">${esc(term.reading)}</span><p style="margin:5px 0 0">${esc(term.text)}</p></div>
+  </div>
+ </div>
+
+ <h2>比喩モード<span class="en">METAPHOR</span></h2>
+ <div class="card">
+  <div class="chips" id="guideMetaphorChips">
+   ${GUIDE_METAPHORS.map(m=>`<button class="chip ${m.id===metaphor.id?"active":""}" data-metaphor="${m.id}" aria-pressed="${m.id===metaphor.id}">${esc(m.name)}</button>`).join("")}
+  </div>
+  <div class="guide-illus"><div class="art">${guideArt(metaphor.icon)}</div><div class="meta"><b>${esc(metaphor.title)}</b><span>比喩は理解のための例えです</span></div></div>
+  <div class="metaphor-rows">
+   ${metaphor.rows.map(r=>`<div class="metaphor-row"><b>${esc(r[0])}</b><span>${esc(r[1])}</span></div>`).join("")}
+  </div>
+ </div>
+
+ <h2>1日のはじまりガイド<span class="en">A DAY</span></h2>
+ <div class="card">
+  ${GUIDE_DAY.map(d=>`<div class="day-row">
+   <div class="art">${guideArt(d.icon)}</div>
+   <div><span class="time">${esc(d.time)}</span> <span class="guide-badge ${d.dosha.toLowerCase()}">${d.dosha}</span><b>${esc(d.title)}</b><p>${esc(d.text)}</p></div>
+  </div>`).join("")}
+  <p class="note">時刻は目安です。NOWタブの季節補正で、日の出に合わせて境界をずらせます。</p>
+ </div>
+
+ <h2>初心者コース<span class="en">COURSE 5 MIN</span></h2>
+ <div class="card">
+  <div class="lesson-head"><div class="art">${guideArt(lesson.icon)}</div>
+   <div><span class="small mono">LESSON ${lessonIndex+1} / ${GUIDE_LESSONS.length}</span><b style="display:block;font-size:18px">${esc(lesson.title)}</b></div>
+  </div>
+  <div class="progress-track" aria-label="コース進捗"><div class="progress-fill" style="width:${Math.round((state.lessonDone||0)/GUIDE_LESSONS.length*100)}%"></div></div>
+  <p>${esc(lesson.body)}</p>
+  <div class="neutral"><b>覚える1行：</b>${esc(lesson.remember)}</div>
+  ${state.lessonDone>=GUIDE_LESSONS.length?'<p class="note"><b>修了しました。</b>いつでも読み直せます。</p>':""}
+  <div class="btn-row">
+   <button class="btn" id="lessonPrev" ${lessonIndex===0?"disabled":""}>前へ</button>
+   <button class="btn primary" id="lessonNext">${lessonIndex===GUIDE_LESSONS.length-1?"修了する":"次へ"}</button>
+   <button class="btn" id="lessonJump" data-jump="${esc(lesson.jump)}">${esc(lesson.jumpLabel)}</button>
+  </div>
+ </div>
+
+ <h2>数字で見るアーユルヴェーダ<span class="en">NUMBERS</span></h2>
+ <div class="number-grid">
+  ${GUIDE_NUMBERS.map(n=>`<div class="number-card">${guideArt(n.icon)}<span class="value">${esc(n.value)}</span><span class="label">${esc(n.label)}</span><span class="note">${esc(n.note)}</span></div>`).join("")}
+ </div>
+
+ <h2>よくある誤解<span class="en">MYTHS</span></h2>
+ ${GUIDE_MYTHS.map(m=>`<article class="myth-card"><div class="myth">${esc(m.myth)}</div><p class="fact">${esc(m.fact)}</p></article>`).join("")}
+ <p class="note">説明は一般的な目安です。診断・治療を目的とするものではありません。</p>`;
+ root.querySelectorAll("[data-term]").forEach(b=>b.addEventListener("click",()=>{
+  guideTerm=Number(b.dataset.term); renderGuide();
+ }));
+ root.querySelectorAll("[data-metaphor]").forEach(b=>b.addEventListener("click",()=>{
+  state.metaphorMode=b.dataset.metaphor; save(); renderGuide();
+ }));
+ const prev=$("lessonPrev"),next=$("lessonNext"),jump=$("lessonJump");
+ if(prev)prev.addEventListener("click",()=>{
+  state.lessonIndex=Math.max(0,lessonIndex-1); save(); renderGuide();
+ });
+ if(next)next.addEventListener("click",()=>{
+  state.lessonDone=Math.max(state.lessonDone||0,lessonIndex+1);
+  state.lessonIndex=Math.min(GUIDE_LESSONS.length-1,lessonIndex+1);
+  save(); renderGuide();
+  if(state.lessonDone>=GUIDE_LESSONS.length)toast("初心者コースを修了しました");
+ });
+ if(jump)jump.addEventListener("click",()=>switchTab(jump.dataset.jump));
+}
+
 /* ---- tabs / theme / clock ---- */
 function switchTab(name){
  document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("active",s.id==="tab-"+name));
  document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
  window.scrollTo({top:0});
+ if(name==="guide")renderGuide();
  if(name==="balance")renderBalance();
  if(name==="dravya")renderDravya();
  if(name==="log")renderLog();
@@ -680,7 +840,7 @@ function tickClock(){
 }
 function renderAll(){
  renderDial(); renderPresets(); renderMorning(); renderSliders(); renderScores(); renderAgni(); renderRx();
- renderBalance(); renderQuestions(); renderDravya(); renderRitu(); renderLog();
+ renderGuide(); renderBalance(); renderQuestions(); renderDravya(); renderRitu(); renderLog();
 }
 /* ---- init ---- */
 function init(){
@@ -693,7 +853,7 @@ function init(){
  });
  $("themeToggle").addEventListener("click",()=>{
   state.theme=state.theme==="dark"?"light":"dark";
-  save(); applyTheme(); renderDial(); renderBalance();
+  save(); applyTheme(); renderGuide(); renderDial(); renderBalance();
  });
  $("backToNow").addEventListener("click",()=>{previewBlock=null;renderDial();renderRx();});
  $("saveLogBtn").addEventListener("click",()=>{
@@ -738,7 +898,7 @@ function init(){
   state=structuredClone(DEFAULTS);
   answers=new Array(PRAKRITI_QUESTIONS.length).fill(null);
   morningSel={tongue:null,stool:null,wake:null};
-  previewBlock=null;
+  previewBlock=null; guideTerm=0;
   save(); applyTheme(); renderAll();
   $("dataMsg").textContent="初期化しました。";
   toast("全データをリセットしました");
