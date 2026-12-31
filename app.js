@@ -1,7 +1,7 @@
 "use strict";
 /* AGNI / GUNA app */
 const LS_KEY="agniGuna.v1";
-const APP_VERSION="v3.0", CACHE_NAME="agni-guna-v3";
+const APP_VERSION="v4.0", CACHE_NAME="agni-guna-v4";
 const DRAVYA=(typeof window!=="undefined"&&window.DRAVYA_DATA)||[];
 const DOSHA={
  V:{name:"ヴァータ",en:"Vata",color:"var(--v)",fill:"fill-v",trait:"風・空／冷・乾・軽"},

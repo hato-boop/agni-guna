@@ -235,3 +235,61 @@ footer{margin:26px 2px 0;color:var(--sub);font-size:12px;border-top:1px solid va
  .number-grid{grid-template-columns:repeat(4,1fr)}
  .tabbar button b{font-size:12px}
 }
+
+/* v4 tablet layout */
+@media (min-width:700px){
+ .wrap{max-width:920px;padding:0 24px calc(92px + env(safe-area-inset-bottom))}
+ .header-in,.tabbar-in{max-width:920px}
+ .header-in{padding:12px 24px}
+ .logo{font-size:19px}
+ .clock{font-size:17px}
+ h2{font-size:16.5px;margin:26px 2px 10px}
+ .card{padding:20px;margin:14px 0;border-radius:18px}
+ .dial-wrap svg{max-width:430px}
+ .guide-hero svg{max-width:470px}
+ .guide-hero p{max-width:660px;margin-left:auto;margin-right:auto}
+ .guide-grid{gap:14px}
+ .guide-card{padding:18px}
+ .number-grid{gap:12px}
+ #guideRoot .myth-card{width:calc(50% - 6px);display:inline-block;vertical-align:top;margin:5px 3px}
+ .day-row{display:inline-grid;width:calc(50% - 6px);vertical-align:top;margin:0 3px}
+ .metaphor-rows{grid-template-columns:1fr 1fr;gap:0 30px}
+ .preset-row{flex-wrap:wrap;overflow-x:visible}
+ .seg-btns{grid-template-columns:repeat(4,1fr)}
+ #tab-balance .card:first-of-type{display:grid;grid-template-columns:400px 1fr;column-gap:26px;align-items:start}
+ #tab-balance .radar-wrap{grid-row:span 3}
+ .radar-wrap svg{max-width:390px}
+ .q .opts{grid-template-columns:repeat(3,1fr)}
+ #searchInput{max-width:520px}
+ #dravyaList{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;align-items:start}
+ #dravyaList .item{margin:0}
+ #tab-ritu.active{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}
+ #tab-ritu h2{grid-column:1/-1}
+ #logList{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;align-items:start}
+ #logList .log-item{margin:0}
+ .tabbar button{min-height:62px;font-size:11px;padding:10px 2px 9px}
+ .tabbar button b{font-size:13.5px;letter-spacing:.08em}
+ footer{margin-top:34px}
+}
+@media (min-width:1024px){
+ .wrap{max-width:1120px;padding:0 32px calc(96px + env(safe-area-inset-bottom))}
+ .header-in,.tabbar-in{max-width:1120px}
+ .header-in{padding:12px 32px}
+ .dial-wrap svg{max-width:470px}
+ .guide-hero svg{max-width:530px}
+ #guideRoot .myth-card{width:calc(33.333% - 8px)}
+ .day-row{width:calc(33.333% - 8px)}
+ #tab-balance .card:first-of-type{grid-template-columns:450px 1fr}
+ .radar-wrap svg{max-width:440px}
+ #dravyaList{grid-template-columns:repeat(3,1fr)}
+ #logList{grid-template-columns:repeat(3,1fr)}
+ .tabbar button b{font-size:14px}
+}
+@media (min-width:700px) and (max-height:900px){
+ .header-in{padding-top:6px;padding-bottom:6px}
+ .logo{font-size:15px}
+ .logo small{display:none}
+ .icon-btn{min-width:40px;min-height:40px}
+ .tabbar button{min-height:48px;padding:6px 2px 5px}
+ .wrap{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+}
